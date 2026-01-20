@@ -1,59 +1,64 @@
 # Library Management API
 
-This is a simple ASP.NET Core Web API for managing books with JWT-based authentication.
+Simple ASP.NET Core Web API for managing books with JWT-based authentication.
 
-Features
-- Add, view, update, and delete books (protected endpoints)
-- User registration and login
-- JWT authentication (returns token on login)
-- EF Core with SQL Server (LocalDB by default)
-- Database seeded with sample books and an admin user
-- Search books by title or author: `GET /api/books?search=term`
+## Prerequisites
+- .NET 8 SDK installed: https://dotnet.microsoft.com/download
+- SQL Server / LocalDB available (project defaults to LocalDB)
+- (Optional) `dotnet-ef` tool for applying migrations: `dotnet tool install --global dotnet-ef`
 
-Seeded credentials
-- Username: `admin`
-- Password: `password123`
+## Quick start (run locally)
+1. Restore packages and build:
 
-Running the application
-1. Ensure .NET 8 SDK is installed.
-2. From the solution directory run:
+   dotnet restore MainService/MainService.csproj
+   dotnet build MainService/MainService.csproj
+
+2. Apply database migrations (recommended)
+
+   - If you have `dotnet-ef` installed:
+
+     dotnet ef database update --project MainService --startup-project MainService
+
+   - Or use Visual Studio Package Manager Console (set Default Project to `MainService`):
+
+     Add-Migration InitialCreate
+     Update-Database
+
+   If you don't run migrations, the app will attempt to create the database schema at startup (for local/dev only).
+
+3. Run the API:
 
    dotnet run --project MainService/MainService.csproj
 
-3. The API will be available at `https://localhost:5001` (or the port printed in the console).
+4. Open Swagger UI to explore endpoints (URL printed in console, commonly `https://localhost:5001/swagger`).
 
-Database
-- The default connection uses LocalDB: `Server=(localdb)\\mssqllocaldb;Database=LibraryDb;Trusted_Connection=True;`
-- Change `ConnectionStrings:DefaultConnection` in `appsettings.json` to point to another SQL Server instance.
+## Seeded credentials
+- Username: `admin`
+- Password: `password123`
 
-Endpoints
-- POST `/api/auth/register` - Register a user (body: `{ "username": "user", "password": "pass" }`)
-- POST `/api/auth/login` - Login (body: `{ "username": "user", "password": "pass" }`) returns `{ "token": "..." }`
-- GET `/api/books` - Get all books (requires `Authorization: Bearer <token>`)
-- POST `/api/books` - Create book (requires token)
-- PUT `/api/books/{id}` - Update book (requires token)
-- DELETE `/api/books/{id}` - Delete book (requires token)
+These users are created by the seeder at startup (when database is empty).
 
-Example (login + get books)
+## Endpoints
+- POST `/api/auth/register` — Register user (body: `{ "username": "user", "password": "pass" }`)
+- POST `/api/auth/login` — Login (body: `{ "username": "user", "password": "pass" }`) returns `{ "token": "..." }`
+- GET `/api/books` — Get books (protected) — supports search & pagination: `?search=term&pageNumber=1&pageSize=10`
+- POST `/api/books` — Create book (protected)
+- PUT `/api/books/{id}` — Update book (protected)
+- DELETE `/api/books/{id}` — Delete book (protected)
 
-1) Login to get token
+## Using the token in Swagger
+1. Call `POST /api/auth/login` to get a token.
+2. Click the `Authorize` button in Swagger and enter: `Bearer {token}` (including the `Bearer ` prefix).
 
-curl -X POST https://localhost:5001/api/auth/login -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"password123\"}"
+## Configuration
+- `appsettings.json` contains `ConnectionStrings:DefaultConnection` and `Jwt` settings. Change values for production.
 
-Response: `{ "token": "eyJ..." }`
+## Troubleshooting
+- If `dotnet build` fails due to locked files, stop any running instance of the app (Task Manager or `taskkill /IM MainService.exe /F`) and rebuild.
+- If EF tools are not available, install the global tool: `dotnet tool install --global dotnet-ef` and ensure your PATH is updated.
 
-2) Use token to call protected endpoint
-
-curl https://localhost:5001/api/books -H "Authorization: Bearer eyJ..."
-
-Notes
-- Change the `Jwt:Key` in `appsettings.json` for production.
-- The project uses `BCrypt.Net-Next` for password hashing.
-
-Project structure
-- `Controllers/` - API controllers
-- `Data/` - EF Core DbContext and seeder
-- `Dtos/` - DTO classes
-- `Models/` - Entity models
+## Notes
+- `EnsureCreated()` is used for simple local runs but migrations are recommended for production.
+- For production, secure `Jwt:Key` and use a proper SQL Server instance.
 
 License: MIT
